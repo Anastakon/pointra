@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>指译 Pointra · 内置体验页</title>
+  <link rel="stylesheet" href="content.css" />
+  <style>
+    body {
+      margin: 0;
+      padding: 36px 20px 96px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+    }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .guide-card {
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(79, 70, 229, 0.2);
+      border-radius: 14px;
+      padding: 18px 22px;
+      margin-bottom: 30px;
+    }
+
+    .guide-card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #312e81;
+    }
+
+    .guide-card ol {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: #334155;
+      font-size: 14px;
+    }
+
+    article {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 34px 38px;
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+    }
+
+    article h1 {
+      font-size: 28px;
+      line-height: 1.3;
+      margin-top: 0;
+      margin-bottom: 18px;
+      color: #0f172a;
+    }
+
+    article h2 {
+      font-size: 20px;
+      margin-top: 28px;
+      margin-bottom: 10px;
+      color: #1e293b;
+    }
+
+    article p {
+      font-size: 16px;
+      color: #1e293b;
+      margin: 0 0 16px;
+    }
+
+    article blockquote {
+      margin: 18px 0;
+      padding: 12px 18px;
+      border-left: 4px solid #94a3b8;
+      background: #f1f5f9;
+      color: #334155;
+      border-radius: 0 8px 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="fileProtocolNotice" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px;">
+      ⚠️ 检测到你是直接通过本地文件 (<code>file://</code>) 打开此页面的，扩展后台权限可能无法在本地文件页自动激活。请点击浏览器右上角 <strong>指译 Pointra</strong> 图标，再点底部的 <strong>「打开内置英文测试页」</strong>，或在任意普通网页中体验。
+    </div>
+    <script>
+      if (location.protocol === 'file:') {
+        document.getElementById('fileProtocolNotice').style.display = 'block';
+      }
+    </script>
+    <section class="guide-card">
+      <h2>指译 Pointra · 体验指南</h2>
+      <p style="margin:0;color:#334155;font-size:14px;">
+        页面顶部的中文说明会自动跳过，下方的英文正文才是体验目标：
+      </p>
+      <ol>
+        <li>将鼠标停留在任意英文段落上（默认停留 260ms 触发），下方会自动浮出译文。</li>
+        <li>当你正在读第 1 段时，插件已经在后台静默预翻后续段落（但不打扰你的视线）。</li>
+        <li>接着把鼠标顺着往下移到下一段，你会看到绿色角标 <strong>⚡ 预翻命中 · 0ms</strong>——译文瞬间弹出！</li>
+        <li>可在页面浮条或浏览器右上角插件弹窗中随时暂停/开启，或切换译文风格与浮条位置。</li>
+      </ol>
+    </section>
+
+    <article>
+      <h1>Why Zero-Latency Reading Is the Next Frontier for Web Translation</h1>
+
+      <p>For more than a decade, browser translation plugins have forced readers into an awkward compromise. Either you translate an entire webpage upfront—wasting tokens on navigation menus, footers, and paragraphs you never plan to read—or you trigger translation manually one sentence at a time and wait through network round-trips.</p>
+
+      <p>The fundamental bottleneck is rarely browser permission. Modern extensions can inspect and update the DOM within a few milliseconds. What actually creates perceptible lag is waiting until the user explicitly arrives at a paragraph before starting inference, combined with remote API latency.</p>
+
+      <h2>Focus-Driven Pre-Translation Changes the Equation</h2>
+
+      <p>Instead of translating an entire document blindly, a focus-driven reader tracks where your attention currently rests. As soon as your cursor pauses on paragraph one, the system streams its translation while quietly preparing the next one or two paragraphs in memory.</p>
+
+      <p>By the time your eyes and cursor naturally glide downward to the following paragraph, the translation is already waiting in local cache. Rendering becomes instantaneous—zero milliseconds of perceived delay—while the paragraphs you choose to skip cost nothing at all.</p>
+
+      <blockquote>In practical reading sessions, most people inspect less than thirty percent of the text on a long webpage. Paying only for your active reading path plus a tiny lookahead buffer can cut token consumption dramatically.</blockquote>
+
+      <h2>Small Models and Local Hardware Push Marginal Cost Toward Zero</h2>
+
+      <p>Translation is a remarkably well-bounded task compared with open-ended reasoning or large-scale software engineering. Distilled models in the 1B to 4B parameter range now produce fluent, context-aware translations at a fraction of the compute cost required by frontier models.</p>
+
+      <p>When paired with ultra-fast inference hardware like Cerebras or Groq—or executed directly on a laptop's NPU through built-in browser APIs and local engines like Ollama—translation begins to feel less like calling an external service and more like a native capability of the browser itself.</p>
+
+      <h2>Context Continuity Without Page Clutter</h2>
+
+      <p>Another advantage of sequential lookahead translation is natural continuity. Passing a brief slice of the preceding paragraph as read-only context helps preserve terminology, technical acronyms, and pronoun references across paragraph boundaries.</p>
+
+      <p>Once translation becomes nearly free and instantaneous, the real differentiator is interaction design: keeping the original layout clean, respecting your reading rhythm, and surfacing explanations only when and where your attention lands.</p>
+    </article>
+  </div>
+
+  <script src="core.js"></script>
+  <script src="content-local-ai.js"></script>
+  <script src="content-dom.js"></script>
+  <script src="content-ui.js"></script>
+  <script src="content.js"></script>
+</body>
+</html>

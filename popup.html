@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>指译 Pointra</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="指译" class="brand-icon" />
+        <div>
+          <h1>指译 Pointra</h1>
+          <p class="subtitle">指哪翻哪 · 静默预翻下几段</p>
+        </div>
+      </div>
+      <label class="switch" title="开启或暂停网页伴读">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="site-bar hidden" id="siteBar">
+      <div class="site-info">
+        <span class="site-dot" id="siteDot"></span>
+        <span class="site-host" id="siteHost">-</span>
+      </div>
+      <button type="button" id="toggleSiteBtn" class="site-btn">在此网站禁用</button>
+    </section>
+
+    <div class="disabled-sites hidden" id="disabledSitesBox"></div>
+
+    <section class="card">
+      <div class="field">
+        <label for="triggerMode">触发方式</label>
+        <select id="triggerMode">
+          <option value="hover">纯悬停（推荐：指哪翻哪）</option>
+          <option value="alt_hover">Alt + 悬停</option>
+          <option value="shift_hover">Shift + 悬停</option>
+          <option value="ctrl_hover">Ctrl / Cmd + 悬停</option>
+        </select>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="lookaheadCount">静默预翻段数 <strong id="lookaheadCountVal">1</strong> 段</label>
+          <input type="range" id="lookaheadCount" min="0" max="5" step="1" />
+        </div>
+        <div class="field">
+          <label for="hoverDelayMs">悬停防抖 <strong id="hoverDelayMsVal">260</strong> ms</label>
+          <input type="range" id="hoverDelayMs" min="80" max="600" step="20" />
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="targetLang">目标语言</label>
+          <select id="targetLang">
+            <option value="zh-CN">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="en">English</option>
+            <option value="ja">日本語</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="displayMode">显示模式</label>
+          <select id="displayMode">
+            <option value="persist">嵌入下方（保留已读）</option>
+            <option value="focus_only">嵌入下方（仅当前段）</option>
+            <option value="popover">悬浮气泡（零排版跳动）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="boxStyle">译文风格</label>
+          <select id="boxStyle">
+            <option value="card">卡片框（清晰醒目）</option>
+            <option value="minimal">极简纯文本（沉浸伴读）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="hudPosition">页面浮条</label>
+          <select id="hudPosition">
+            <option value="bottom_right">右下角</option>
+            <option value="bottom_left">左下角</option>
+            <option value="hidden">隐藏</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="showMetrics" />
+        <span>显示“⚡ 预翻命中 · 0ms”与耗时角标</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="includeContext" />
+        <span>附带上一段语境（更连贯，略增 Token）</span>
+      </label>
+      <label class="checkbox-row">
+        <input type="checkbox" id="shadowPrefetch" />
+        <span>如影随形预热（滚屏停顿时静默预翻视野内 1 段）</span>
+      </label>
+      <label class="checkbox-row" id="hybridLocalDraftRow">
+        <input type="checkbox" id="hybridLocalDraft" />
+        <span>冷段先用端侧秒出草稿，再由 AI 精修</span>
+      </label>
+      <button type="button" id="downloadLocalDraftBtn" class="ghost-btn hidden" style="align-self:flex-start;padding:4px 9px;">⚡ 一键下载端侧离线包（开启 20ms 秒出草稿）</button>
+      <label class="checkbox-row">
+        <input type="checkbox" id="enableSelectionExplain" />
+        <span>划词显示「⚡ 释义」按钮（结合段落精解术语）</span>
+      </label>
+    </section>
+
+    <section class="card">
+      <div class="section-title">翻译引擎</div>
+      <div class="tabs" id="providerTabs">
+        <button type="button" class="tab" id="tabChromeLocal" data-provider="chrome_local">端侧本地</button>
+        <button type="button" class="tab" data-provider="openai_compat">AI 极速接口</button>
+      </div>
+
+      <div id="panelChromeLocal" class="provider-panel hidden">
+        <p class="hint" id="localApiStatus">正在检测浏览器端侧 Translator API 支持情况...</p>
+        <div class="local-pack-row">
+          <div class="field">
+            <label for="localSourceLang">离线语言包源语言</label>
+            <select id="localSourceLang">
+              <option value="en">English (en)</option>
+              <option value="ja">日本語 (ja)</option>
+              <option value="ko">한국어 (ko)</option>
+              <option value="zh">中文 (zh)</option>
+              <option value="fr">Français (fr)</option>
+              <option value="de">Deutsch (de)</option>
+              <option value="es">Español (es)</option>
+            </select>
+          </div>
+          <button type="button" id="localPackDownloadBtn" class="ghost-btn hidden local-pack-btn">⚡ 下载离线包</button>
+        </div>
+      </div>
+
+      <div id="panelOpenAI" class="provider-panel hidden">
+        <div class="presets" id="presetPills">
+          <button type="button" class="pill" data-preset="deepseek">DeepSeek Flash</button>
+          <button type="button" class="pill" data-preset="qwen">通义千问</button>
+          <button type="button" class="pill" data-preset="groq">Groq 极速</button>
+          <button type="button" class="pill" data-preset="cerebras">Cerebras 极速</button>
+          <button type="button" class="pill" data-preset="ollama">Ollama 本地</button>
+          <button type="button" class="pill" data-preset="custom">自定义</button>
+        </div>
+
+        <div class="field">
+          <label for="apiUrl">API 地址</label>
+          <input type="text" id="apiUrl" placeholder="https://api.deepseek.com/v1/chat/completions" />
+        </div>
+
+        <div class="field">
+          <label for="model">模型名称 (Model)</label>
+          <input type="text" id="model" placeholder="deepseek-flash" />
+        </div>
+
+        <div class="field">
+          <label for="apiKey">API Key <span class="muted" id="keyHint">(本地 Ollama 可留空)</span></label>
+          <div class="input-group">
+            <input type="password" id="apiKey" placeholder="sk-..." />
+            <button type="button" id="toggleKeyBtn" class="ghost-btn">显示</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="actions">
+      <button type="button" id="testConnBtn" class="btn btn-secondary">测试连接</button>
+      <button type="button" id="openDemoBtn" class="btn btn-primary">打开内置英文测试页</button>
+    </div>
+
+    <div id="testResult" class="test-result hidden"></div>
+
+    <div class="cache-bar">
+      <span id="globalCacheInfo" class="muted">跨标签页全局缓存：读取中...</span>
+      <button type="button" id="clearGlobalCacheBtn" class="ghost-btn">清空缓存</button>
+    </div>
+  </div>
+
+  <script src="core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
