@@ -584,7 +584,7 @@
         header.style.display = 'flex';
         badge.style.visibility = 'visible';
         badge.className = 'ft-translation-badge ft-badge-hit';
-        setBadgeWithPulse(badge, '⚡ 端侧秒出 · AI 精修中...');
+        setBadgeWithPulse(badge, '⚡ 端侧草稿 · AI 精修中...');
         box._ftCurrentText = state.text || '';
         textEl.textContent = box._ftCurrentText;
         return;
@@ -612,7 +612,7 @@
           badge.style.visibility = 'visible';
           if (state.cacheHit) {
             badge.className = 'ft-translation-badge ft-badge-hit';
-            badge.textContent = '⚡ 预翻命中 · 0ms';
+            badge.textContent = '⚡ 预翻命中';
           } else if (state.globalCacheHit) {
             badge.className = 'ft-translation-badge ft-badge-hit';
             badge.textContent = '💾 全局缓存 · 0 tok';
@@ -928,7 +928,7 @@
         body.textContent = out;
         if (cacheHit) {
           badge.className = 'ft-translation-badge ft-badge-hit';
-          badge.textContent = '💾 缓存命中 · 0ms';
+          badge.textContent = '💾 缓存命中';
         } else {
           badge.className = 'ft-translation-badge ft-badge-stream';
           badge.textContent = `✨ ${Math.max(1, Date.now() - startedAt)}ms`;

@@ -123,7 +123,7 @@
 
     if (state.provider === 'chrome_local') {
       if (supported) {
-        els.localApiStatus.textContent = '✅ 当前浏览器已支持端侧本地 Translator API（零网络延迟、零成本）。选择源语言可查看或预下载离线小模型（下载期间请保持弹窗打开）。';
+        els.localApiStatus.textContent = '✅ 当前浏览器已支持端侧本地 Translator API（纯本地离线、无需 API Key）。选择源语言可查看或预下载离线小模型（下载期间请保持弹窗打开）。';
       } else {
         els.localApiStatus.textContent = '⚠️ 当前浏览器暂未开启端侧 Translator API（需 Chrome 138+ / Edge 148+ 桌面版）。建议先切回“AI 极速接口”。';
       }
@@ -241,7 +241,7 @@
         applyLocalPackButtonState(panelBtn, status, panelSrc, tgt, true, true);
         if (els.localApiStatus) {
           if (status === 'available') {
-            els.localApiStatus.textContent = `✅ 端侧离线语言包 (${panelSrc} → ${tgt}) 已就绪（零网络延迟、零成本）。`;
+            els.localApiStatus.textContent = `✅ 端侧离线语言包 (${panelSrc} → ${tgt}) 已就绪（纯本地离线、无需 API Key）。`;
           } else if (status === 'downloading') {
             els.localApiStatus.textContent = `⏳ 端侧离线语言包 (${panelSrc} → ${tgt}) 正在下载中，请保持弹窗或页面打开。`;
           } else if (status === 'downloadable') {

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "指译 Pointra",
   "version": "1.0.0",
-  "description": "指哪翻哪，同时静默预翻后续段落——零延迟、低消耗的端侧 & AI 网页伴读插件",
+  "description": "指哪翻哪，同时静默预翻后续段落——低延迟、低消耗的端侧 & AI 网页伴读插件",
   "permissions": [
     "storage",
     "activeTab"
