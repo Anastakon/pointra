@@ -605,8 +605,23 @@ importScripts('core.js');
     });
   });
 
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!msg || typeof msg !== 'object') return false;
+
+    if (msg.type === 'GET_TAB_HOST') {
+      let hostname = '';
+      const tabUrl = sender && sender.tab && sender.tab.url ? String(sender.tab.url) : '';
+      if (tabUrl) {
+        try {
+          const parsed = new URL(tabUrl);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            hostname = parsed.hostname.toLowerCase();
+          }
+        } catch (_err) {}
+      }
+      sendResponse({ ok: true, hostname });
+      return false;
+    }
 
     if (msg.type === 'CACHE_GET' && msg.cacheKey) {
       globalCache.get(String(msg.cacheKey)).then((hit) => {
@@ -662,8 +677,8 @@ importScripts('core.js');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     const sampleText = settings.targetLang === 'en'
-      ? '你好！FocusFlow 焦点预翻译已准备就绪。'
-      : 'Hello! FocusFlow pre-translation is working smoothly.';
+      ? '你好！指译 Pointra 已准备就绪。'
+      : 'Hello! Pointra pre-translation is working smoothly.';
 
     executeTranslation(
       sampleText,

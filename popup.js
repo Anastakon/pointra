@@ -5,6 +5,7 @@
   const {
     DEFAULT_SETTINGS,
     PROVIDER_PRESETS,
+    normalizeDomainRule,
     isDomainDisabled,
     isSameBaseLang,
     resolveLocalTargetLang,
@@ -15,17 +16,18 @@
 
   let state = Object.assign({}, DEFAULT_SETTINGS);
   let activeHost = '';
+  let activeTabId = null;
   let localStatusRefreshSeq = 0;
   const resolvedPairCache = new Map();
 
   const SAMPLE_TEXT_BY_SRC = {
-    en: 'Hello! FocusFlow pre-translation is working smoothly.',
-    ja: 'こんにちは！FocusFlowの事前翻訳は正常に動作しています。',
-    ko: '안녕하세요! FocusFlow 사전 번역이 정상적으로 작동합니다.',
-    zh: '你好！FocusFlow 焦点预翻译已准备就绪。',
-    fr: 'Bonjour ! La pré-traduction FocusFlow fonctionne parfaitement.',
-    de: 'Hallo! Die FocusFlow-Vorübersetzung funktioniert reibungslos.',
-    es: '¡Hola! La pretraducción de FocusFlow funciona correctamente.'
+    en: 'Hello! Pointra pre-translation is working smoothly.',
+    ja: 'こんにちは！指译 Pointra の事前翻訳は正常に動作しています。',
+    ko: '안녕하세요! Pointra 사전 번역이 정상적으로 작동합니다.',
+    zh: '你好！指译 Pointra 已准备就绪。',
+    fr: 'Bonjour ! La pré-traduction Pointra fonctionne parfaitement.',
+    de: 'Hallo! Die Pointra-Vorübersetzung funktioniert reibungslos.',
+    es: '¡Hola! La pretraducción de Pointra funciona correctamente.'
   };
 
   const els = {
@@ -78,6 +80,12 @@
   function saveState(partial) {
     state = Object.assign({}, state, partial);
     chrome.storage.local.set(partial);
+    if (typeof activeTabId === 'number' && chrome.tabs && typeof chrome.tabs.sendMessage === 'function') {
+      try {
+        const res = chrome.tabs.sendMessage(activeTabId, { type: 'SETTINGS_SYNC', partial });
+        if (res && typeof res.catch === 'function') res.catch(() => {});
+      } catch (_err) {}
+    }
   }
 
   function syncLocalSourceSelect() {
@@ -148,7 +156,9 @@
     const list = Array.isArray(state.disabledDomains) ? state.disabledDomains : [];
     if (activeHost) {
       els.siteBar.classList.remove('hidden');
-      els.siteHost.textContent = activeHost;
+      const normalizedActive = normalizeDomainRule(activeHost) || activeHost;
+      els.siteHost.textContent = normalizedActive;
+      els.siteHost.title = activeHost;
       const disabled = isDomainDisabled(activeHost, list);
       els.siteDot.classList.toggle('disabled', disabled);
       els.toggleSiteBtn.classList.toggle('is-disabled', disabled);
@@ -164,14 +174,35 @@
     }
 
     els.disabledSitesBox.classList.remove('hidden');
-    const prefixLabel = document.createElement('span');
-    prefixLabel.textContent = '已禁用站点：';
-    els.disabledSitesBox.replaceChildren(prefixLabel);
+
+    const header = document.createElement('div');
+    header.className = 'disabled-sites-header';
+
+    const title = document.createElement('span');
+    title.textContent = `已禁用站点 (${list.length})`;
+
+    const clearAllBtn = document.createElement('button');
+    clearAllBtn.type = 'button';
+    clearAllBtn.className = 'disabled-sites-clear';
+    clearAllBtn.textContent = '全部恢复';
+    clearAllBtn.addEventListener('click', () => {
+      saveState({ disabledDomains: [] });
+      renderSiteControls();
+    });
+
+    header.appendChild(title);
+    header.appendChild(clearAllBtn);
+
+    const scrollList = document.createElement('div');
+    scrollList.className = 'disabled-sites-list';
+
     list.forEach((host) => {
       const chip = document.createElement('span');
       chip.className = 'site-chip';
       const label = document.createElement('span');
+      label.className = 'site-chip-text';
       label.textContent = host;
+      label.title = host;
       const rm = document.createElement('button');
       rm.type = 'button';
       rm.textContent = '×';
@@ -183,8 +214,10 @@
       });
       chip.appendChild(label);
       chip.appendChild(rm);
-      els.disabledSitesBox.appendChild(chip);
+      scrollList.appendChild(chip);
     });
+
+    els.disabledSitesBox.replaceChildren(header, scrollList);
   }
 
   function applyLocalPackButtonState(btn, status, src, tgt, showBtn, compact) {
@@ -403,11 +436,12 @@
 
   els.toggleSiteBtn.addEventListener('click', () => {
     if (!activeHost) return;
+    const rule = normalizeDomainRule(activeHost) || activeHost;
     const list = Array.isArray(state.disabledDomains) ? state.disabledDomains.slice() : [];
     const disabled = isDomainDisabled(activeHost, list);
     const next = disabled
-      ? list.filter((h) => String(h).toLowerCase() !== activeHost)
-      : [...list, activeHost];
+      ? list.filter((h) => !isDomainDisabled(activeHost, [h]))
+      : (list.some((h) => normalizeDomainRule(h) === rule) ? list : [...list, rule]);
     saveState({ disabledDomains: next });
     renderSiteControls();
   });
@@ -585,6 +619,7 @@
   if (chrome.tabs && typeof chrome.tabs.query === 'function') {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       const tab = Array.isArray(tabs) ? tabs[0] : null;
+      activeTabId = tab && typeof tab.id === 'number' ? tab.id : null;
       if (tab && tab.url) {
         try {
           const u = new URL(tab.url);

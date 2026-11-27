@@ -172,22 +172,85 @@ body {
 
 .disabled-sites {
   display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
   font-size: 11px;
   color: var(--muted);
+}
+
+.disabled-sites-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.disabled-sites-clear {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.disabled-sites-clear:hover {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.disabled-sites-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-content: flex-start;
+  max-height: 78px;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.disabled-sites-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.disabled-sites-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.disabled-sites-list::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.disabled-sites-list::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 .site-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  max-width: 158px;
   padding: 2px 7px;
   border-radius: 999px;
   background: #e2e8f0;
   color: #334155;
   font-size: 11px;
+}
+
+.site-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .site-chip button {
@@ -198,6 +261,7 @@ body {
   padding: 0 2px;
   font-size: 12px;
   line-height: 1;
+  flex-shrink: 0;
 }
 
 .site-chip button:hover {

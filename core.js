@@ -565,14 +565,28 @@
     return (filter.push(String(text || '')) + filter.flush()).trim();
   }
 
+  function normalizeDomainRule(hostname) {
+    let host = String(hostname || '').toLowerCase().trim();
+    if (!host) return '';
+    // Strip optional protocol/path if a user or legacy entry stored a URL-like string
+    host = host.replace(/^https?:\/\//, '').split('/')[0].split(':')[0];
+    host = host.replace(/^\.+|\.+$/g, '');
+    if (host.startsWith('www.') && host.length > 4) {
+      host = host.slice(4);
+    }
+    return host;
+  }
+
   function isDomainDisabled(hostname, disabledDomains) {
     if (!hostname || !Array.isArray(disabledDomains) || disabledDomains.length === 0) {
       return false;
     }
-    const host = String(hostname).toLowerCase().trim();
+    const host = normalizeDomainRule(hostname);
     if (!host) return false;
     for (let i = 0; i < disabledDomains.length; i++) {
-      if (String(disabledDomains[i] || '').toLowerCase().trim() === host) {
+      const rule = normalizeDomainRule(disabledDomains[i]);
+      if (!rule) continue;
+      if (host === rule || host.endsWith(`.${rule}`)) {
         return true;
       }
     }
@@ -1204,6 +1218,7 @@
     unmaskCodeTokens,
     createThinkTagFilter,
     stripThinkTags,
+    normalizeDomainRule,
     isDomainDisabled,
     shouldSkipText,
     shouldSkipSelection,

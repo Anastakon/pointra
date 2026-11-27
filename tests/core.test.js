@@ -387,8 +387,17 @@ function testDomainAndSelectionHelpers() {
   assert.equal(detectScriptLangHint('안녕하세요 테스트'), 'ko');
   assert.equal(detectScriptLangHint('Hello world'), null);
 
+  assert.equal(core.normalizeDomainRule('WWW.Bilibili.com'), 'bilibili.com');
+  assert.equal(core.normalizeDomainRule('https://www.zhihu.com/question/123'), 'zhihu.com');
+  assert.equal(core.normalizeDomainRule('foo.github.io'), 'foo.github.io');
+
   assert.equal(isDomainDisabled('www.zhihu.com', ['www.zhihu.com', 'localhost']), true);
   assert.equal(isDomainDisabled('WWW.ZHIHU.COM', ['www.zhihu.com']), true);
+  assert.equal(isDomainDisabled('zhihu.com', ['www.zhihu.com']), true);
+  assert.equal(isDomainDisabled('zhuanlan.zhihu.com', ['www.zhihu.com']), true);
+  assert.equal(isDomainDisabled('space.bilibili.com', ['bilibili.com']), true);
+  assert.equal(isDomainDisabled('notzhihu.com', ['zhihu.com']), false);
+  assert.equal(isDomainDisabled('bar.github.io', ['foo.github.io']), false);
   assert.equal(isDomainDisabled('github.com', ['www.zhihu.com']), false);
   assert.equal(isDomainDisabled('', ['www.zhihu.com']), false);
 

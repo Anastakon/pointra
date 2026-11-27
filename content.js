@@ -19,6 +19,10 @@
   } = FocusFlowCore;
 
   let settings = Object.assign({}, DEFAULT_SETTINGS);
+  let settingsLoaded = !hasChromeStorage();
+  const startedInExtensionContext = Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
+  let topFrameHostname = '';
+  let topHostResolved = window === window.top || !(typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function');
   let port = null;
   let reqSeq = 0;
   const pendingRequests = new Map();
@@ -40,9 +44,34 @@
   let lastHref = window.location.href;
   let layoutShiftGuardUntil = 0;
 
+  if (window !== window.top) {
+    try {
+      if (window.top && window.top.location && window.top.location.hostname) {
+        topFrameHostname = String(window.top.location.hostname).toLowerCase();
+      }
+    } catch (_err) {}
+    if (!topFrameHostname && document.referrer) {
+      try {
+        const refUrl = new URL(document.referrer);
+        if (refUrl.protocol === 'http:' || refUrl.protocol === 'https:') {
+          topFrameHostname = refUrl.hostname.toLowerCase();
+        }
+      } catch (_err) {}
+    }
+  }
+
+  function isExtensionContextAlive() {
+    if (!startedInExtensionContext) return true;
+    return Boolean(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id);
+  }
+
   function isActiveOnPage() {
+    if (!isExtensionContextAlive()) return false;
+    if (!settingsLoaded || !topHostResolved) return false;
     if (!settings.enabled) return false;
-    return !isDomainDisabled(window.location.hostname, settings.disabledDomains);
+    if (isDomainDisabled(window.location.hostname, settings.disabledDomains)) return false;
+    if (topFrameHostname && isDomainDisabled(topFrameHostname, settings.disabledDomains)) return false;
+    return true;
   }
 
   function hasChromeRuntime() {
@@ -565,7 +594,7 @@
     let aiStartedStreaming = false;
     if (!isAlreadyCached && settings.provider === 'openai_compat' && settings.hybridLocalDraft) {
       localAi.trySilentLocalDraft(text, settings.targetLang).then((draft) => {
-        if (!draft || aiStartedStreaming) return;
+        if (!draft || aiStartedStreaming || !isActiveOnPage()) return;
         if (box.dataset.ftKey !== key || box.dataset.ftState !== 'loading') return;
         ui.renderBoxState(box, { status: 'draft', text: draft }, el);
       });
@@ -576,21 +605,21 @@
       immediateNext,
       {
         onStart: ({ partialText }) => {
-          if (box.dataset.ftKey !== key) return;
+          if (!isActiveOnPage() || box.dataset.ftKey !== key) return;
           if (partialText) {
             aiStartedStreaming = true;
             ui.renderBoxState(box, { status: 'streaming', text: partialText }, el);
           }
         },
         onDelta: (_delta, fullSoFar) => {
-          if (box.dataset.ftKey !== key) return;
+          if (!isActiveOnPage() || box.dataset.ftKey !== key) return;
           aiStartedStreaming = true;
           box.dataset.ftState = 'streaming';
           ui.renderBoxState(box, { status: 'streaming', text: fullSoFar }, el);
         },
         onComplete: ({ text: finalText, cacheHit, globalCacheHit, inFlightHit, elapsedMs }) => {
           ui.activeCancelByEl.delete(el);
-          if (box.dataset.ftKey !== key) return;
+          if (!isActiveOnPage() || box.dataset.ftKey !== key) return;
           aiStartedStreaming = true;
           box.dataset.ftState = 'done';
           ui.renderBoxState(box, {
@@ -607,7 +636,7 @@
         onError: (err) => {
           clearPrefetchTimer();
           ui.activeCancelByEl.delete(el);
-          if (box.dataset.ftKey !== key) return;
+          if (!isActiveOnPage() || box.dataset.ftKey !== key) return;
           aiStartedStreaming = true;
           if (err && err.isSameLanguage) {
             ui.getDismissedEls().add(el);
@@ -647,6 +676,7 @@
     if (deepTarget && dom.deepClosest(deepTarget, 'input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
 
     setTimeout(() => {
+      if (!isActiveOnPage() || !settings.enableSelectionExplain) return;
       const selInfo = dom.extractSelectionFromEvent(ev, composedPath);
       if (!selInfo || !selInfo.text || !selInfo.range) return;
       if (shouldSkipSelection(selInfo.text, settings.targetLang)) return;
@@ -788,7 +818,11 @@
       };
 
       if (!isActiveOnPage()) {
-        ui.clearHighlight();
+        if (!isExtensionContextAlive()) {
+          deactivateOnPage();
+        } else {
+          ui.clearHighlight();
+        }
         return;
       }
 
@@ -878,11 +912,7 @@
   function setEnabled(nextEnabled) {
     settings.enabled = Boolean(nextEnabled);
     if (!settings.enabled) {
-      if (hoverTimer) {
-        clearTimeout(hoverTimer);
-        hoverTimer = null;
-      }
-      ui.clearHighlight();
+      deactivateOnPage();
       ui.showToast('指译：已暂停');
     } else {
       ui.showToast('指译：已开启');
@@ -895,7 +925,27 @@
     ui.updateHud();
   }
 
+  function deactivateOnPage() {
+    currentHoverEl = null;
+    if (hoverTimer) {
+      clearTimeout(hoverTimer);
+      hoverTimer = null;
+    }
+    if (scrollSettleTimer) {
+      clearTimeout(scrollSettleTimer);
+      scrollSettleTimer = null;
+    }
+    clearHeadstartTimer();
+    clearPrefetchTimer();
+    scheduler.cancelAllInFlight();
+    ui.clearHighlight();
+    ui.clearAllBoxes();
+    ui.clearSelectionUi();
+    ui.updateHud();
+  }
+
   function applySettingsUpdate(nextSettings) {
+    settingsLoaded = true;
     const prevProvider = settings.provider;
     const prevModel = settings.model;
     const prevLang = settings.targetLang;
@@ -932,15 +982,8 @@
     }
 
     if (!isActiveOnPage()) {
-      ui.clearHighlight();
-      ui.clearAllBoxes();
-      ui.clearSelectionUi();
-      if (hoverTimer) {
-        clearTimeout(hoverTimer);
-        hoverTimer = null;
-      }
-      clearHeadstartTimer();
-      clearPrefetchTimer();
+      deactivateOnPage();
+      return;
     }
     ui.updateHud();
   }
@@ -1007,10 +1050,38 @@
 
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage && typeof chrome.runtime.onMessage.addListener === 'function') {
     chrome.runtime.onMessage.addListener((msg) => {
-      if (msg && msg.type === 'CACHE_CLEARED') {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'CACHE_CLEARED') {
         scheduler.clearCache();
+        return;
+      }
+      if (msg.type === 'SETTINGS_SYNC' && msg.partial && typeof msg.partial === 'object') {
+        applySettingsUpdate(Object.assign({}, settings, msg.partial));
       }
     });
+  }
+
+  // Resolve authoritative top-level tab hostname for nested/cross-origin iframes
+  if (window !== window.top && typeof chrome !== 'undefined' && chrome.runtime && typeof chrome.runtime.sendMessage === 'function') {
+    const fallbackTimer = setTimeout(() => {
+      topHostResolved = true;
+    }, 300);
+    try {
+      chrome.runtime.sendMessage({ type: 'GET_TAB_HOST' }, (res) => {
+        clearTimeout(fallbackTimer);
+        topHostResolved = true;
+        if (chrome.runtime && chrome.runtime.lastError) return;
+        if (res && res.ok && res.hostname) {
+          topFrameHostname = String(res.hostname).toLowerCase();
+          if (!isActiveOnPage()) {
+            deactivateOnPage();
+          }
+        }
+      });
+    } catch (_err) {
+      clearTimeout(fallbackTimer);
+      topHostResolved = true;
+    }
   }
 
   if (hasChromeStorage()) {
